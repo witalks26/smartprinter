@@ -5,7 +5,6 @@ import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs'
 try {
   const doc = await getDocument({
     data: workerData,
-    isEvalSupported: false,
     disableFontFace: true,
     verbosity: VerbosityLevel.ERRORS,
   }).promise

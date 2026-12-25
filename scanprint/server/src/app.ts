@@ -113,6 +113,7 @@ export async function buildApp(cfg: Config, overrides: Overrides = {}) {
     await app.register(fastifyStatic, {
       root: web,
       cacheControl: false,
+      preCompressed: true,
       setHeaders(reply, path) {
         reply.header('cache-control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache')
         // Public code and fonts only, needed by the sandboxed preview frame.

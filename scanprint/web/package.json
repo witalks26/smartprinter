@@ -5,7 +5,7 @@
   "scripts": {
     "copy-pdfjs": "node scripts/copy-pdfjs.mjs",
     "dev": "npm run copy-pdfjs && vite",
-    "build": "npm run copy-pdfjs && tsc --noEmit && vite build",
+    "build": "npm run copy-pdfjs && tsc --noEmit && vite build && node scripts/compress.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
