@@ -1,0 +1,13 @@
+# Local services for development. Not for production.
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: scanprint, POSTGRES_PASSWORD: scanprint, POSTGRES_DB: scanprint }
+    ports: ['127.0.0.1:5432:5432']
+  storage: # stands in for Cloudflare R2
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    entrypoint: sh -c 'mkdir -p /data/scanprint /data/scanprint-test && minio server /data'
+    ports: ['127.0.0.1:9000:9000']
+  clamav: # takes a few minutes on first start, while it downloads virus signatures
+    image: clamav/clamav:stable
+    ports: ['127.0.0.1:3310:3310']

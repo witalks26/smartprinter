@@ -83,7 +83,7 @@ export async function buildApp(cfg: Config, overrides: Overrides = {}) {
     },
     crossOriginResourcePolicy: { policy: 'cross-origin' }, // the sandboxed preview loads our scripts
     crossOriginEmbedderPolicy: false,
-    hsts: production,
+    hsts: production && { includeSubDomains: false },
   })
   await app.register(cookie)
   await app.register(rateLimitPlugin, { max: limits.requestsPerIpPerMinute, timeWindow: '1 minute' })
