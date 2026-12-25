@@ -53,6 +53,12 @@ test('admin can hand a reset link to a shop', async () => {
   expect((await shop.client.post('/api/shop/reset', { token: link.split('#')[1], password: 'brand new pass' })).status).toBe(200)
 })
 
+test('the live address is the default, and local settings can replace it', () => {
+  const { APP_ORIGIN, ...unset } = testEnv
+  expect(loadConfig(unset).APP_ORIGIN).toBe('https://scanprint.rokosolutions.in')
+  expect(loadConfig(testEnv).APP_ORIGIN).toBe(APP_ORIGIN)
+})
+
 test('production refuses unsafe settings', () => {
   const prod = { ...testEnv, NODE_ENV: 'production', APP_ORIGIN: 'https://p.example', S3_ENDPOINT: 'https://x.r2.cloudflarestorage.com' }
   expect(() => loadConfig(prod)).not.toThrow()

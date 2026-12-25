@@ -1,11 +1,14 @@
 import { z } from 'zod'
 
+/** The live address. QR posters and short links use it unless APP_ORIGIN says otherwise. */
+export const PUBLIC_ORIGIN = 'https://scanprint.rokosolutions.in'
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().default(3000),
     HOST: z.string().default('0.0.0.0'),
-    APP_ORIGIN: z.string().url().transform((v) => new URL(v).origin),
+    APP_ORIGIN: z.string().url().default(PUBLIC_ORIGIN).transform((v) => new URL(v).origin),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
     DATABASE_URL: z.string().min(1),
     APP_SECRET: z.string().min(32),

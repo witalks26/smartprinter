@@ -30,15 +30,15 @@ npm test                      # server tests; they empty the scanprint_test data
 
 ## Go live
 
-1. **Cloudflare R2.** Create a private bucket (no public access, no custom domain) and an API token with Object Read & Write on that bucket only. `S3_ENDPOINT` is `https://<account id>.r2.cloudflarestorage.com` and `S3_REGION` is `auto`. Add this CORS policy, with your own address:
+1. **Cloudflare R2.** Create a private bucket (no public access, no custom domain) and an API token with Object Read & Write on that bucket only. `S3_ENDPOINT` is `https://<account id>.r2.cloudflarestorage.com` and `S3_REGION` is `auto`. Add this CORS policy:
 
    ```json
-   [{ "AllowedOrigins": ["https://your-app.example"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   [{ "AllowedOrigins": ["https://scanprint.rokosolutions.in"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
    ```
 
 2. **Postgres 14+.** The database user must be allowed to create a role: the first migration makes `scanprint_tenant`, which row-level security restricts to one shop.
 3. **ClamAV** on a private address (about 2 GB of memory), with `StreamMaxLength` of at least 30M. If it is down, new files stay "Checking" and cannot be opened; they are checked again on their own.
-4. **Settings.** Everything in `.env.example`, with `NODE_ENV=production` and an https `APP_ORIGIN`. The QR codes contain `APP_ORIGIN`, so settle the domain before shops print posters. Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server.
+4. **Settings.** Everything in `.env.example`, with `NODE_ENV=production` and `APP_ORIGIN=https://scanprint.rokosolutions.in` (also the default when unset). Posters and short links contain this address, so its DNS record and HTTPS certificate must work before shops print posters, and it should not change afterwards. Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server.
 5. `npm ci && npm run build && npm start`. The server applies migrations when it starts.
 
 ## How things work
