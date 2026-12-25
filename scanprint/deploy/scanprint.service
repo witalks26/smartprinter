@@ -6,9 +6,9 @@ Wants=network-online.target
 [Service]
 User=scanprint
 Group=scanprint
-WorkingDirectory=/opt/scanprint/repo/scanprint/server
+WorkingDirectory=/www/wwwroot/scanprint/repo/scanprint/server
 EnvironmentFile=/etc/scanprint/scanprint.env
-ExecStart=/opt/scanprint/node/bin/node dist/main.js
+ExecStart=/www/wwwroot/scanprint/node/bin/node dist/main.js
 Restart=always
 RestartSec=5
 # Keeps a problem in ScanPrint away from the other apps on this server.
