@@ -29,6 +29,10 @@ DB_PASSWORD=$(old DATABASE_URL | sed -E 's#^postgres://scanprint:([^@]*)@.*#\1#'
 APP_SECRET=$(old APP_SECRET)
 [ "$APP_SECRET" ] || APP_SECRET=$(openssl rand -hex 32)
 
+# Virus scanning is on only after the optional clamav.sh has set it up.
+SCANNER=off
+[ ! -f /etc/systemd/system/clamav-daemon.socket.d/scanprint.conf ] || SCANNER=clamav
+
 # An ordinary role that owns one database and has no rights over the others.
 runuser -u postgres -- psql -p 5432 -v ON_ERROR_STOP=1 -q <<SQL
 SELECT 'CREATE ROLE scanprint LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scanprint') \gexec
@@ -54,7 +58,7 @@ S3_REGION=auto
 S3_BUCKET=$BUCKET
 S3_ACCESS_KEY_ID=$KEY
 S3_SECRET_ACCESS_KEY=$SECRET
-SCANNER=clamav
+SCANNER=$SCANNER
 CLAMAV_HOST=127.0.0.1
 CLAMAV_PORT=3310
 TIME_ZONE=Asia/Kolkata

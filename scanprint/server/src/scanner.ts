@@ -2,9 +2,11 @@ import net from 'node:net'
 import type { Config } from './config.js'
 
 /** Throws when no verdict is possible. The file then stays "Checking" and is tried again. */
-export type Scan = (bytes: Buffer) => Promise<'clean' | 'infected'>
+export type Scan = (bytes: Buffer) => Promise<'clean' | 'infected' | 'not_scanned'>
 
 export function createScanner(cfg: Config): Scan {
+  // The owner's choice. File types are still checked, and the dashboard marks these files.
+  if (cfg.SCANNER === 'off') return async () => 'not_scanned'
   if (cfg.SCANNER === 'stub') {
     return async (bytes) => (bytes.includes('EICAR-STANDARD-ANTIVIRUS-TEST-FILE') ? 'infected' : 'clean')
   }

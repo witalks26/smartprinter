@@ -30,7 +30,7 @@ cd /opt/scanprint && /usr/sbin/runuser -u scanprint -- /usr/bin/env HOME=/opt/sc
 
 ## 3. Database and R2 keys
 
-Asks for the R2 address, bucket name, Access Key ID and Secret Access Key. The two keys stay hidden while you paste them. They are saved only in `/etc/scanprint/scanprint.env`. To change them later, run this again and then step 5.
+Asks for the R2 address, bucket name, Access Key ID and Secret Access Key. The two keys stay hidden while you paste them. They are saved only in `/etc/scanprint/scanprint.env`. To change them later, run this again and then step 4.
 
 ```bash
 /bin/bash /opt/scanprint/repo/scanprint/deploy/2-configure.sh
@@ -42,27 +42,21 @@ In Cloudflare, open the bucket → Settings → CORS policy, and save:
 [{ "AllowedOrigins": ["https://scanprint.rokosolutions.in"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
 ```
 
-## 4. ClamAV with full signatures
+## 4. Start the service
 
 ```bash
-/bin/bash /opt/scanprint/repo/scanprint/deploy/3-clamav.sh
+/bin/bash /opt/scanprint/repo/scanprint/deploy/3-service.sh
 ```
 
-## 5. Start the service
-
-```bash
-/bin/bash /opt/scanprint/repo/scanprint/deploy/4-service.sh
-```
-
-## 6. HTTPS
+## 5. HTTPS
 
 Adds one nginx file and gets a free Let's Encrypt certificate (running it accepts their terms of service). If nginx does not accept the file, it is removed again.
 
 ```bash
-/bin/bash /opt/scanprint/repo/scanprint/deploy/5-https.sh
+/bin/bash /opt/scanprint/repo/scanprint/deploy/4-https.sh
 ```
 
-## 7. Your admin login
+## 6. Your admin login
 
 Put in your own email. It asks for a password of at least 12 characters, which is visible while you type.
 
@@ -70,9 +64,9 @@ Put in your own email. It asks for a password of at least 12 characters, which i
 cd /opt/scanprint && /usr/sbin/runuser -u scanprint -- /opt/scanprint/node/bin/node --env-file=/etc/scanprint/scanprint.env /opt/scanprint/repo/scanprint/server/dist/cli/createAdmin.js YOUR-EMAIL
 ```
 
-## 8. Check everything
+## 7. Check everything
 
-Tests the database, R2 (upload, download, privacy, delete, CORS) and the virus scanner. It ends with `Everything is ready`, or says what to fix. It never prints keys.
+Tests the database, R2 (upload, download, privacy, delete, CORS), and shows that virus scanning is off. It ends with `Everything is ready`, or says what to fix. It never prints keys.
 
 ```bash
 cd /opt/scanprint && /usr/sbin/runuser -u scanprint -- /opt/scanprint/node/bin/node --env-file=/etc/scanprint/scanprint.env /opt/scanprint/repo/scanprint/server/dist/cli/checkSetup.js
@@ -85,14 +79,14 @@ Then open https://scanprint.rokosolutions.in/signup on a phone, and check that L
 **Update to the latest code** (back up the database first if the update changes it):
 
 ```bash
-cd /opt/scanprint/repo && /usr/sbin/runuser -u scanprint -- /usr/bin/env HOME=/opt/scanprint /usr/bin/git pull --ff-only && /bin/bash /opt/scanprint/repo/scanprint/deploy/1-build.sh && /bin/bash /opt/scanprint/repo/scanprint/deploy/4-service.sh
+cd /opt/scanprint/repo && /usr/sbin/runuser -u scanprint -- /usr/bin/env HOME=/opt/scanprint /usr/bin/git pull --ff-only && /bin/bash /opt/scanprint/repo/scanprint/deploy/1-build.sh && /bin/bash /opt/scanprint/repo/scanprint/deploy/3-service.sh
 ```
 
 **See what the app reports:** `/usr/bin/journalctl -u scanprint -n 50 --no-pager`
 
 **Back up the database:** `/usr/sbin/runuser -u postgres -- /usr/bin/pg_dump -p 5432 -Fc scanprint > /root/scanprint-$(/usr/bin/date +%F).dump`
 
-**Take ScanPrint offline** (keeps its data; steps 5 and 6 bring it back):
+**Take ScanPrint offline** (keeps its data; steps 4 and 5 bring it back):
 
 ```bash
 /usr/bin/systemctl disable --now scanprint
@@ -100,4 +94,17 @@ cd /opt/scanprint/repo && /usr/sbin/runuser -u scanprint -- /usr/bin/env HOME=/o
 /usr/local/sbin/scanprint-nginx reload
 ```
 
-**If memory runs short:** `/usr/bin/systemctl disable --now clamav-daemon.socket clamav-daemon.service` frees about 1.5 GB. New files then wait as "Checking", and shops cannot open them until ClamAV runs again.
+**Turn on virus scanning.** It is off: file types are still checked, but a virus inside a real PDF or Office file is not found, and the dashboard marks files "Not virus-checked". ClamAV needs about 1.5 GB of memory. New files are scanned from then on; files that arrived earlier are not.
+
+```bash
+/bin/bash /opt/scanprint/repo/scanprint/deploy/clamav.sh
+```
+
+**Turn it off again:**
+
+```bash
+/usr/bin/systemctl disable --now clamav-daemon.socket clamav-daemon.service
+/usr/bin/rm -f /etc/systemd/system/clamav-daemon.socket.d/scanprint.conf
+/usr/bin/sed -i 's/^SCANNER=.*/SCANNER=off/' /etc/scanprint/scanprint.env
+/usr/bin/systemctl restart scanprint
+```

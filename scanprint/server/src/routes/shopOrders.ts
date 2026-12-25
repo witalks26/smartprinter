@@ -76,7 +76,7 @@ export async function shopOrderRoutes(app: FastifyInstance, ctx: Context) {
         'SELECT * FROM orders WHERE id = $1 AND shop_id = current_shop_id() AND submitted_at IS NOT NULL', [id])).rows[0]
       if (!order) throw notFound()
       const files = await sql.query(
-        `SELECT id, original_name, extension, size_bytes, page_count, scan_status, fail_reason
+        `SELECT id, original_name, extension, size_bytes, page_count, scan_status, fail_reason, virus_scanned
          FROM order_files WHERE order_id = $1 AND shop_id = current_shop_id() ORDER BY position`, [id])
       const events = await sql.query(
         'SELECT to_status, at FROM order_events WHERE order_id = $1 AND shop_id = current_shop_id() ORDER BY id', [id])
@@ -84,7 +84,7 @@ export async function shopOrderRoutes(app: FastifyInstance, ctx: Context) {
         ...orderView(order),
         files: files.rows.map((f) => ({
           id: f.id, name: f.original_name, sizeBytes: f.size_bytes, pageCount: f.page_count, status: f.scan_status,
-          failReason: f.fail_reason, mimeType: FILE_TYPES[f.extension as Extension].mime, preview: FILE_TYPES[f.extension as Extension].preview,
+          failReason: f.fail_reason, virusScanned: f.virus_scanned, mimeType: FILE_TYPES[f.extension as Extension].mime, preview: FILE_TYPES[f.extension as Extension].preview,
         })),
         events: events.rows.map((e) => ({ status: e.to_status, at: e.at })),
       }

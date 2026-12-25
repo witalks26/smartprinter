@@ -78,15 +78,17 @@ export class Checker {
     const bytes = await this.storage.read(incoming, limits.maxFileBytes)
     let fail: FailReason | null = null
     let pages: number | null = null
+    let scanned = false
     if (bytes === null || bytes === 'too_big' || bytes.length !== file.size_bytes) {
       fail = 'size'
     } else if (!matchesType(bytes, file.extension as Extension)) {
       fail = 'wrong_type'
-    } else if ((await this.scan(bytes)) === 'infected') {
-      fail = 'virus'
     } else {
-      const counted = await countPages(bytes, file.extension)
-      if (counted === 'damaged') fail = 'damaged'
+      const verdict = await this.scan(bytes)
+      scanned = verdict !== 'not_scanned'
+      const counted = verdict === 'infected' ? null : await countPages(bytes, file.extension)
+      if (verdict === 'infected') fail = 'virus'
+      else if (counted === 'damaged') fail = 'damaged'
       else pages = counted
     }
 
@@ -99,9 +101,9 @@ export class Checker {
         'SELECT submitted_at FROM orders WHERE id = $1 AND files_deleted_at IS NULL FOR UPDATE', [file.order_id])
       if (!order[0]) return false
       const { rowCount } = await sql.query(
-        `UPDATE order_files SET scan_status = $2, fail_reason = $3, page_count = $4, storage_key = $5
+        `UPDATE order_files SET scan_status = $2, fail_reason = $3, page_count = $4, storage_key = $5, virus_scanned = $6
          WHERE id = $1 AND scan_status = 'checking'`,
-        [fileId, fail ? 'failed' : 'clean', fail, pages, checked],
+        [fileId, fail ? 'failed' : 'clean', fail, pages, checked, scanned],
       )
       if (!rowCount) return false
       await updateTotals(sql, file.order_id)

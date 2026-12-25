@@ -17,7 +17,7 @@ const schema = z
     S3_BUCKET: z.string().min(1),
     S3_ACCESS_KEY_ID: z.string().min(1),
     S3_SECRET_ACCESS_KEY: z.string().min(1),
-    SCANNER: z.enum(['clamav', 'stub']).default('clamav'),
+    SCANNER: z.enum(['clamav', 'off', 'stub']).default('clamav'),
     CLAMAV_HOST: z.string().default('127.0.0.1'),
     CLAMAV_PORT: z.coerce.number().int().default(3310),
     TIME_ZONE: z.string().default('Asia/Kolkata'),
@@ -30,7 +30,7 @@ const schema = z
     const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
     if (!c.APP_ORIGIN.startsWith('https://')) fail('APP_ORIGIN must be https in production')
     if (!c.S3_ENDPOINT.startsWith('https://')) fail('S3_ENDPOINT must be https in production')
-    if (c.SCANNER !== 'clamav') fail('SCANNER must be clamav in production')
+    if (c.SCANNER === 'stub') fail('SCANNER must be clamav or off in production')
     if (c.APP_SECRET.startsWith('change-me')) fail('APP_SECRET still has its example value')
   })
 

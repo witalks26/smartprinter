@@ -30,7 +30,7 @@ test('a PDF and a photo become one order with 4 pages', async () => {
   expect(json).toMatchObject({
     orderNumber: order.orderNumber, customerName: 'Ravi', note: 'staple it', copies: 2, colour: 'colour', sides: 'double',
     paperSize: 'A4', totalPages: 4, pagesUnknown: false, fileCount: 2 })
-  expect(json.files.map((f: any) => [f.status, f.pageCount])).toEqual([['clean', 3], ['clean', 1]])
+  expect(json.files.map((f: any) => [f.status, f.pageCount, f.virusScanned])).toEqual([['clean', 3, true], ['clean', 1, true]])
   // The customer's secret link is not shown to the shop.
   expect(JSON.stringify(json)).not.toContain(order.token)
   // Sending twice keeps the number.
@@ -138,6 +138,21 @@ test('no verdict from the scanner means no access, and it is retried', async () 
     await other.app.close()
     silent.close()
     shop = await newShop(built.app) // freshApp emptied the tables
+  }
+})
+
+test('with scanning off, files open but are marked, and types are still checked', async () => {
+  const other = await freshApp({}, { SCANNER: 'off' })
+  try {
+    const s = await newShop(other.app)
+    const exe = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(500)])
+    const order = await sendOrder(other, s.slug, [{ name: 'a.jpg', bytes: JPG }, { name: 'b.pdf', bytes: exe }])
+    const { json } = await s.client.get(`/api/shop/orders/${order.orderId}`)
+    expect(json.files.map((f: any) => [f.status, f.failReason, f.virusScanned])).toEqual([['clean', null, false], ['failed', 'wrong_type', false]])
+    expect((await s.client.get(`/api/shop/orders/${order.orderId}/files/${order.fileIds[0]}/url`)).status).toBe(200)
+  } finally {
+    await other.app.close()
+    shop = await newShop(built.app)
   }
 })
 

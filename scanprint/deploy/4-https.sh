@@ -5,7 +5,7 @@ set -euo pipefail
 NAME=scanprint.rokosolutions.in
 WEBROOT=/var/www/scanprint-acme
 [ "$(id -u)" = 0 ] || { echo "Run this as root"; exit 1; }
-curl -fsS -m 5 --noproxy '*' http://127.0.0.1:4300/healthz >/dev/null || { echo "ScanPrint is not running. Do 4-service.sh first"; exit 1; }
+curl -fsS -m 5 --noproxy '*' http://127.0.0.1:4300/healthz >/dev/null || { echo "ScanPrint is not running. Do 3-service.sh first"; exit 1; }
 
 # Finds the nginx that owns port 443. Searching by name could pick one inside a Docker container.
 install -m 755 /dev/stdin /usr/local/sbin/scanprint-nginx <<'HELPER'
@@ -48,7 +48,7 @@ apply() {
   /usr/local/sbin/scanprint-nginx reload
   sleep 2
 }
-HTTP="# Made by ScanPrint (deploy/5-https.sh)
+HTTP="# Made by ScanPrint (deploy/4-https.sh)
 server {
     listen 80;
     server_name $NAME;

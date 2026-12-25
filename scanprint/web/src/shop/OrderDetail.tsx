@@ -117,7 +117,7 @@ export function OrderDetail({ id, changes, close }: { id: string; changes: numbe
               <li key={f.id}>
                 <button className="file" aria-pressed={f.id === file?.id} onClick={() => setShown(f.id)}>
                   <span className="file-name">{f.name}</span>
-                  <small>{f.status === 'checking' ? t.checking : f.status === 'failed' ? strings.failReasons[f.failReason ?? ''] : `${strings.common.pages(f.pageCount ?? 0, f.pageCount === null)} · ${formatBytes(f.sizeBytes)}`}</small>
+                  <small>{f.status === 'checking' ? t.checking : f.status === 'failed' ? strings.failReasons[f.failReason ?? ''] : `${strings.common.pages(f.pageCount ?? 0, f.pageCount === null)} · ${formatBytes(f.sizeBytes)}${f.virusScanned ? '' : ` · ${t.notScanned}`}`}</small>
                 </button>
                 {f.status === 'clean' && (
                   <button disabled={download.busy} aria-label={`${t.download} ${f.name}`} onClick={() => void download.run(async () => saveAs(await signedUrl(id, f.id)))}>{t.download}</button>

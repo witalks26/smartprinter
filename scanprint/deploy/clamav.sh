@@ -1,7 +1,8 @@
 #!/bin/bash
-# Installs ClamAV with its full, self-updating signatures, reachable from this server only.
+# Optional: turns on virus scanning. Installs ClamAV with its full, self-updating signatures, reachable from this server only.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run this as root"; exit 1; }
+[ -f /etc/scanprint/scanprint.env ] || { echo "Run 2-configure.sh first"; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q clamav-daemon clamav-freshclam
@@ -27,7 +28,7 @@ systemctl start clamav-daemon.socket clamav-daemon.service
 echo "Loading them..."
 for i in $(seq 60); do
   answer=$(timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/3310; printf "nPING\n" >&3; head -1 <&3' 2>/dev/null || true)
-  [ "$answer" = PONG ] && { echo "OK: ClamAV is ready"; exit 0; }
+  [ "$answer" = PONG ] && { sed -i 's/^SCANNER=.*/SCANNER=clamav/' /etc/scanprint/scanprint.env; systemctl restart scanprint; echo "OK: ClamAV is ready and virus scanning is on"; exit 0; }
   sleep 5
 done
 echo "ClamAV does not answer. See: journalctl -u clamav-daemon -n 30"; exit 1

@@ -70,6 +70,7 @@ export interface ShopFile {
   pageCount: number | null
   status: FileStatus
   failReason: string | null
+  virusScanned: boolean
   mimeType: string
   preview: boolean
 }

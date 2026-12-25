@@ -63,5 +63,6 @@ test('production refuses unsafe settings', () => {
   const prod = { ...testEnv, NODE_ENV: 'production', APP_ORIGIN: 'https://p.example', S3_ENDPOINT: 'https://x.r2.cloudflarestorage.com' }
   expect(() => loadConfig(prod)).not.toThrow()
   expect(() => loadConfig({ ...prod, SCANNER: 'stub' })).toThrow(/clamav/)
+  expect(loadConfig({ ...prod, SCANNER: 'off' }).SCANNER).toBe('off')
   expect(() => loadConfig({ ...prod, APP_ORIGIN: 'http://p.example' })).toThrow(/https/)
 })

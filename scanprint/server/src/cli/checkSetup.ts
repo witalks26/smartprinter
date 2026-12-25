@@ -52,7 +52,8 @@ await check('File storage: CORS', `Add the CORS policy from README.md to the buc
     expect(res.ok && (origin === cfg.APP_ORIGIN || origin === '*'), `browsers may not ${method} files`)
   }
 })
-await check('Virus scanner', 'See: journalctl -u clamav-daemon -n 30', async () => {
+if (cfg.SCANNER === 'off') console.log('OFF   Virus scanner: files are not checked for viruses')
+else await check('Virus scanner', 'See: journalctl -u clamav-daemon -n 30', async () => {
   const scan = createScanner(cfg)
   expect((await scan(body)) === 'clean', 'a harmless file was refused')
   // Joined at run time so this program is not itself mistaken for the test virus.
