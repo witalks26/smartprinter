@@ -30,6 +30,8 @@ npm test                      # server tests; they empty the scanprint_test data
 
 ## Go live
 
+On the Roko server, follow [deploy/README.md](deploy/README.md), which has exact commands. In general:
+
 1. **Cloudflare R2.** Create a private bucket (no public access, no custom domain) and an API token with Object Read & Write on that bucket only. `S3_ENDPOINT` is `https://<account id>.r2.cloudflarestorage.com` and `S3_REGION` is `auto`. Add this CORS policy:
 
    ```json

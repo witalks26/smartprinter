@@ -1,0 +1,22 @@
+[Unit]
+Description=ScanPrint
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=scanprint
+Group=scanprint
+WorkingDirectory=/opt/scanprint/repo/scanprint/server
+EnvironmentFile=/etc/scanprint/scanprint.env
+ExecStart=/opt/scanprint/node/bin/node dist/main.js
+Restart=always
+RestartSec=5
+# Keeps a problem in ScanPrint away from the other apps on this server.
+MemoryMax=1500M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
