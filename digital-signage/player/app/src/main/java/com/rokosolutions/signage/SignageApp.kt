@@ -43,10 +43,16 @@ class SignageApp : Application() {
         val recent = settings.crashTimes.count { now - it in 0..300_000 }
         settings.crashTimes += now
         settings.crash = "The app restarted after a crash: ${error.javaClass.simpleName} ${error.message ?: ""}".take(300).trim()
-        val open = PendingIntent.getActivity(this, 0, playerIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val wait = if (recent >= 3) 60_000L else 2_000L
-        getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + wait, open)
+        reopenIn(if (recent >= 3) 60_000L else 2_000L)
     }
+
+    private val reopen get() = PendingIntent.getActivity(this, 0, playerIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** An alarm outlives the app. The player on screen keeps moving it on, so it only goes off when the app was killed. */
+    fun reopenIn(ms: Long) = getSystemService(AlarmManager::class.java)
+        .setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + ms, reopen)
+
+    fun cancelReopen() = getSystemService(AlarmManager::class.java).cancel(reopen)
 }
 
 val Context.engine get() = (applicationContext as SignageApp).engine

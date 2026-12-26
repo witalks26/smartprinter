@@ -30,7 +30,7 @@ The panel address is built into the APK, so a new address needs a new APK.
 - `core/` has no Android in it: sync, resumable downloads with a sha256 check, the loop, the clock and the play log. `Engine.kt` runs them, `Playback.kt` plays, `PlayerActivity.kt` is the only screen.
 - **New playlist:** it takes over at the end of the current video, and only when every new video is here and checked. Until then the old one plays.
 - **Wrong clock:** cheap boxes lose their date in a power cut. The app uses the server's time as soon as it has it, and corrects the plays it recorded before that.
-- **Something goes wrong:** a video that will not play is left out for a while and reported in the panel; a file that went bad on the disk is downloaded again; after a crash the app starts again.
+- **Something goes wrong:** a video that will not play is left out for a while and reported in the panel; a file that went bad on the disk is downloaded again; after a crash the app starts again in seconds, and if Android kills it, in one or two minutes.
 - **Old boxes** do not know today's certificate companies, so the root certificates of Let's Encrypt and Google (used by Cloudflare R2) are in `res/raw`.
 
 ## Tests
@@ -42,5 +42,5 @@ The panel address is built into the APK, so a new address needs a new APK.
 ```bash
 ./gradlew :app:assembleDebug -PsignageServer=http://localhost:3000 -PsignageAllowHttp=true
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-cd .. && npm run test:player
+cd .. && npm run test:player     # all of it; add -- --short for the quick one
 ```

@@ -4,6 +4,7 @@
  * slow it down, and read what the box reports. player/README.md says how to run it.
  *
  *   node e2e/player.mjs            all steps
+ *   node e2e/player.mjs --short    only pairing, the turned picture, the restart and unpairing
  *   node e2e/player.mjs --no-boot  without the restart of the box, which is slow on an emulator
  */
 import { execFileSync } from 'node:child_process'
@@ -34,7 +35,9 @@ async function until(what, seconds, fn) {
   }
 }
 let failed = 0
+const short = process.argv.includes('--short')
 async function test(name, fn) {
+  if (short && !/pairs|upright|power cut|Unpaired/.test(name)) return
   if (failed) return console.log(`SKIP  ${name}`)
   const t = Date.now()
   try { await fn(); console.log(`PASS  ${name} (${Math.round((Date.now() - t) / 1000)} s)`) } catch (err) {
@@ -122,8 +125,7 @@ const nameOf = (id) => Object.keys(ids).find((k) => ids[k] === id)
 // --- the picture ---
 const shot = (name) => writeFileSync(join(out, `${name}.png`), adb('exec-out', 'screencap', '-p'))
 /** The colour in the middle of the picture, or null while it is something else. */
-function colour() {
-  const raw = quiet(() => adb('exec-out', 'screencap'))
+function colour(raw = quiet(() => adb('exec-out', 'screencap'))) {
   if (!raw.length) return null
   const [w, h] = [raw.readUInt32LE(0), raw.readUInt32LE(4)]
   const at = raw.length - w * h * 4 + (Math.floor(h / 2) * w + Math.floor(w / 2)) * 4
@@ -243,7 +245,7 @@ await test('After a crash it starts again by itself and reports it', async () =>
   await until('the panel knows', 80, () => net.beats.some((b) => b.last_error?.includes('restarted after a crash')))
   const second = pid()
   shell(`kill -9 ${second}`) // what Android does when memory runs out
-  await until('a new process after a kill', 60, () => { const now = pid(); return now && now !== second })
+  await until('a new process after a kill', 150, () => { const now = pid(); return now && now !== second })
   await follows(['blue', 'green'])
 })
 
@@ -255,6 +257,7 @@ await test('The Back button opens a menu that is easy to use with the remote', a
   await until('the menu closes', 15, () => !texts().includes('Check for new videos now'))
 })
 
+if (short) await playlist('blue', 'green')
 await test('A TV that hangs upright gets a turned picture', async () => {
   await panel('PATCH', `/api/screens/${screen.id}`, { orientation: 'portrait' })
   await until('the turned picture', 100, () => {
@@ -262,7 +265,7 @@ await test('A TV that hangs upright gets a turned picture', async () => {
     const [w, h] = [raw.readUInt32LE(0), raw.readUInt32LE(4)]
     const at = (x, y) => { const i = raw.length - w * h * 4 + (Math.floor(y * h) * w + Math.floor(x * w)) * 4; return raw[i] + raw[i + 1] + raw[i + 2] }
     // The tall green video now fills the wide picture from side to side.
-    return colour() === 'green' && at(0.03, 0.5) > 60 && at(0.97, 0.5) > 60
+    return colour(raw) === 'green' && at(0.03, 0.5) > 60 && at(0.97, 0.5) > 60
   })
   shot('player-upright')
   await panel('PATCH', `/api/screens/${screen.id}`, { orientation: 'landscape' })
@@ -277,14 +280,22 @@ if (!process.argv.includes('--no-boot')) {
     await sleep(5000)
     adb('wait-for-device')
     quiet(() => adb('root')); await sleep(2000); adb('wait-for-device')
-    quiet(() => shell('settings put global auto_time 0; date 010203042020'))
+    // Set when Android is up, because it sets the date itself while it starts.
+    await until('Android is up', 400, () => quiet(() => shell('getprop sys.boot_completed')) === '1')
+    shell('settings put global auto_time 0; date 010203042020')
     await until('it plays again by itself', 400, () => ['blue', 'green'].includes(colour()))
     const year = shell('date +%Y')
     await follows(['green', 'blue', 'green'])
+    check(year === '2020', `the date could not be set, so this proves nothing: ${year}`)
     connect()
-    const plays = await until('the plays', 120, () => net.plays.length > 2 && net.plays)
+    const plays = await until('the plays', 120, () => net.plays.filter((p) => Date.parse(p.started_at) > start).length > 2 && net.plays)
     console.log(`      the box thinks it is ${year}; its plays are dated ${plays[0].started_at} to ${plays.at(-1).started_at}`)
-    check(plays.every((p) => Date.parse(p.started_at) > start - 10_000 && Date.parse(p.started_at) < Date.now() + 1000), 'wrong times')
+    // Those of the last minute before the restart were not sent yet, so they come now too.
+    const seconds = plays.map((p) => Math.round((Date.parse(p.started_at) - start) / 1000))
+    console.log(`      seconds after the restart: ${seconds.join(' ')} (now ${Math.round((Date.now() - start) / 1000)})`)
+    check(seconds.every((s) => s > -80 && s * 1000 < Date.now() - start + 1000), 'wrong times')
+    check(seconds.filter((s) => s > 0).length > 2, 'no plays from after the restart')
+    check(new Set(plays.map((p) => p.started_at)).size === plays.length, 'a play was sent twice')
   })
 }
 

@@ -38,6 +38,12 @@ class PlayerActivity : Activity() {
     private var showing = false
     private var visible = false
     private val closeMenu = Runnable { showCover() }
+    private val stillHere = object : Runnable {
+        override fun run() {
+            (application as SignageApp).reopenIn(60_000)
+            turn.postDelayed(this, 20_000)
+        }
+    }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
@@ -66,6 +72,8 @@ class PlayerActivity : Activity() {
         visible = true
         (application as SignageApp).onScreen = true
         engine.settings.closedByPerson = false
+        turn.removeCallbacks(stillHere)
+        stillHere.run()
         engine.start()
         showCover()
         applyTurn()
@@ -74,7 +82,8 @@ class PlayerActivity : Activity() {
 
     override fun onStop() {
         visible = false
-        (application as SignageApp).onScreen = false
+        turn.removeCallbacks(stillHere)
+        (application as SignageApp).run { onScreen = false; cancelReopen() }
         playback.stop()
         engine.stop()
         super.onStop()
