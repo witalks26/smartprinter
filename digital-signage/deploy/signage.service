@@ -1,0 +1,23 @@
+[Unit]
+Description=Digital Signage
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=signage
+Group=signage
+WorkingDirectory=/www/wwwroot/signage/repo/digital-signage/server
+EnvironmentFile=/etc/signage/signage.env
+ExecStart=/www/wwwroot/signage/node/bin/node dist/main.js
+Restart=always
+RestartSec=5
+# Keeps a problem in Signage away from the other apps on this server.
+MemoryMax=1500M
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

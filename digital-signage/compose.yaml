@@ -1,0 +1,10 @@
+# Local services for development. Not for production.
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: signage, POSTGRES_PASSWORD: signage, POSTGRES_DB: signage }
+    ports: ['127.0.0.1:5432:5432']
+  storage: # stands in for Cloudflare R2
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    entrypoint: sh -c 'mkdir -p /data/signage /data/signage-test && minio server /data'
+    ports: ['127.0.0.1:9000:9000']
