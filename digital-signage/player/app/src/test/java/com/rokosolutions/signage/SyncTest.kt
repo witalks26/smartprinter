@@ -147,13 +147,13 @@ class SyncTest {
         assertEquals(2, files())
     }
     @Test fun `a file that is playing is deleted only later`() {
-        make("a", "b", "c"); set(1, "a"); sync.run()
+        make("a", "b"); set(1, "a"); sync.run()
         playing = setOf(sha(contents["a"]!!))
         set(2, "b"); sync.run()
         assertEquals(2, files())
         playing = emptySet()
-        set(3, "b", "c"); sync.run()
-        assertEquals(2, files())
+        sync.run() // nothing new
+        assertEquals(1, files())
         assertFalse(File(temp.root, "videos/${sha(contents["a"]!!)}.mp4").exists())
     }
     @Test fun `short storage keeps the old playlist and says so`() {

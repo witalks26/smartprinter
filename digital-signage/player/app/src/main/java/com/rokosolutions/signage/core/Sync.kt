@@ -32,7 +32,11 @@ class Sync(
     /** False when the playlist changed while its videos were downloading. */
     private fun round(): Boolean {
         val known = library.playlist?.version?.takeIf { library.isComplete() } // with a file missing, ask for the links again
-        val fetched = api.playlist(known) ?: return true
+        val fetched = api.playlist(known)
+        if (fetched == null) {
+            library.deleteUnused(listOf(library.playlist), playing()) // the video that was on screen at the last change
+            return true
+        }
         clock.setFromServer(fetched.serverTime)
         onScreen(fetched.screen)
         val next = fetched.playlist

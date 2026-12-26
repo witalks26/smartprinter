@@ -14,7 +14,8 @@
     "check-setup": "npm run check-setup -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "test": "npm run test -w server",
-    "test:e2e": "node e2e/acceptance.mjs"
+    "test:e2e": "node e2e/acceptance.mjs",
+    "test:player": "node e2e/player.mjs"
   },
   "devDependencies": { "playwright": "^1.63.0" }
 }

@@ -96,7 +96,7 @@ class Engine(private val context: Context) {
         } catch (e: ServerSaid) {
             when { e.error == "bad_code" -> PairResult.BAD_CODE; e.status == 429 -> PairResult.TOO_MANY; else -> PairResult.SERVER_PROBLEM }
         } catch (e: IOException) {
-            Log.w(TAG, "pairing", e)
+            Log.w(TAG, "pairing: $e")
             if (wrongDate(e)) PairResult.WRONG_DATE else PairResult.NO_INTERNET
         }
     }
@@ -110,9 +110,11 @@ class Engine(private val context: Context) {
             true
         } catch (e: Unpaired) {
             unpaired(); false
-        } catch (e: IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) { // also an answer nobody expected: the saved videos must keep playing
             currentCoroutineContext().ensureActive() // interrupted because the player is closing
-            Log.w(TAG, "sync", e)
+            Log.w(TAG, "sync: $e")
             _state.update { it.copy(problem = explain(e)) }
             false
         }
@@ -147,9 +149,11 @@ class Engine(private val context: Context) {
                 runInterruptible { sendPlays() }
             } catch (e: Unpaired) {
                 unpaired()
-            } catch (e: IOException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                Log.w(TAG, "heartbeat", e)
+                Log.w(TAG, "heartbeat: $e")
                 _state.update { it.copy(online = false) }
                 clock.remember()
             }
@@ -213,11 +217,12 @@ class Engine(private val context: Context) {
 
     private fun wrongDate(e: Throwable) = generateSequence(e) { it.cause }.any { it is CertificateNotYetValidException }
 
-    private fun explain(e: IOException): String = when {
+    private fun explain(e: Exception): String = when {
         wrongDate(e) -> "The date on this box is wrong. Turn on automatic date and time in its settings"
         generateSequence<Throwable>(e) { it.cause }.any { it.message?.contains("ENOSPC") == true } -> "The box's storage is full"
         e is DownloadFailed || e is ServerSaid || e.javaClass == IOException::class.java -> e.message ?: "Unknown problem"
-        else -> "No connection to the server"
+        e is IOException -> "No connection to the server"
+        else -> "The app did not understand the server (${e.javaClass.simpleName})"
     }
 
     companion object {

@@ -79,6 +79,16 @@ cd /www/wwwroot/signage && /usr/sbin/runuser -u signage -- /www/wwwroot/signage/
 
 Then open `/signup` at your web address on a phone, add a screen and upload a video. Check that ScanPrint and the other apps still open.
 
+## 8. The player APK for the TV boxes
+
+Can also be built on any other Linux computer. Use your own web address. The first run downloads about 1 GB and needs 2 GB of free memory.
+
+```bash
+/usr/bin/apt-get install -y openjdk-17-jdk-headless unzip curl && /bin/bash /www/wwwroot/signage/repo/digital-signage/player/build-apk.sh https://signage.rokosolutions.in
+```
+
+It ends with `OK:` and the full path of the APK, which you can download in aaPanel → Files. Back up `/root/signage-player/signing.jks` and `/root/signage-player/signing.properties`. How to install it on a box: [player/README.md](../player/README.md).
+
 ## Later
 
 **Update to the latest code** (back up the database first if the update changes it):

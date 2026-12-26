@@ -24,6 +24,7 @@ android {
         versionCode = 1 // raise both for every APK you send out
         versionName = "1.0.0"
         buildConfigField("String", "SERVER", "\"$server\"")
+        buildConfigField("boolean", "TEST", "$allowHttp") // lets e2e/player.mjs crash the app; never true for a real panel
         manifestPlaceholders["network"] = if (allowHttp) "@xml/network_local" else "@xml/network"
     }
     signingConfigs {

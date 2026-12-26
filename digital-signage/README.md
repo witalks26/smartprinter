@@ -2,7 +2,7 @@
 
 Screen advertising for agents who rent out LED and LCD screens. An agent adds areas and screens, uploads ad videos, and chooses what plays on each screen. Ads start and stop by themselves on their booked days, and every play is recorded.
 
-This is Phase 1: the agent panel, the platform admin, and the API for the player app. The Android player is Phase 2. It is separate from ScanPrint in this repository and shares no code, database or bucket with it.
+It has the agent panel, the platform admin, and the Android player app for the TV boxes ([player/README.md](player/README.md)). It is separate from ScanPrint in this repository and shares no code, database or bucket with it.
 
 `web/` is React, Vite and TypeScript. `server/` is Node.js and Fastify with Postgres, Cloudflare R2 (or any S3-compatible storage) and ffmpeg.
 
@@ -42,7 +42,7 @@ On the Roko server, follow [deploy/README.md](deploy/README.md). Needs Postgres 
 - **Deleting** a video removes its files. Its name stays in the database, as do deleted screens, so play records remain complete.
 - **Forgot password** needs `SMTP_URL`. Agents who signed up with a phone number get a reset link from Admin → agent → Create password reset link.
 
-## Player API (for Phase 2)
+## Player API
 
 Everything except `pair` needs `Authorization: Bearer <device_token>`. A `401 {"error":"unpaired"}` means the screen was unpaired: clear the cache and show the pairing screen.
 

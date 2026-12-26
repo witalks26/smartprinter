@@ -56,6 +56,11 @@ class PlayerActivity : Activity() {
         scope.launch { engine.state.collect { onState() } }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (BuildConfig.TEST && intent.hasExtra("crash")) error("a test crash")
+    }
+
     override fun onStart() {
         super.onStart()
         visible = true

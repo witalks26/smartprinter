@@ -36,6 +36,9 @@ class Playback(private val context: Context, private val engine: Engine, private
     private val failures = HashMap<String, Int>()
     private val restUntil = HashMap<String, Long>()
 
+    /** Off after a box refused to open its decoder that way. */
+    private var roomy = true
+
     private var lastPosition = -1L
     private var lastMoved = 0L
 
@@ -96,7 +99,7 @@ class Playback(private val context: Context, private val engine: Engine, private
     private var resumeAfter: Turn? = null
 
     private fun begin(turn: Turn) {
-        val p = player ?: ExoPlayer.Builder(context).build().also {
+        val p = player ?: (if (roomy) ExoPlayer.Builder(context, RoomyRenderers(context)) else ExoPlayer.Builder(context)).build().also {
             it.addListener(this)
             frame.attach(it)
             player = it
@@ -169,7 +172,10 @@ class Playback(private val context: Context, private val engine: Engine, private
         frame.setVideoSize(size.width * size.pixelWidthHeightRatio, size.height.toFloat())
     }
 
-    override fun onPlayerError(error: PlaybackException) = failed(error.errorCodeName.removePrefix("ERROR_CODE_").lowercase().replace('_', ' '))
+    override fun onPlayerError(error: PlaybackException) {
+        if (error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED) roomy = false
+        failed(error.errorCodeName.removePrefix("ERROR_CODE_").lowercase().replace('_', ' '))
+    }
 
     /** Leaves this video out for a while and goes on with the others. */
     private fun failed(reason: String) {
