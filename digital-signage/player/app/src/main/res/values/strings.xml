@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Signage Player</string>
+    <string name="pair_title">Enter pairing code</string>
+    <string name="pair_text">In your Signage panel, open this screen. The code is shown there.</string>
+    <string name="pair_hint">Choose the letters with the remote.</string>
+    <string name="pair_checking">Checking the code…</string>
+    <string name="pair_bad_code">This code does not work. It may be used already or expired. Make a new code in the panel.</string>
+    <string name="pair_too_many">Too many tries. Wait 10 minutes and try again.</string>
+    <string name="pair_no_internet">No connection to the server. Check the internet on this box, then type the last letter again.</string>
+    <string name="pair_wrong_date">The date on this box is wrong. Turn on automatic date and time in its settings, then type the last letter again.</string>
+    <string name="pair_server_problem">The server has a problem. Wait a minute, then type the last letter again.</string>
+    <string name="delete">Delete</string>
+    <string name="device">%1$s · version %2$s</string>
+    <string name="waiting">Waiting for videos</string>
+    <string name="checking">Checking for videos…</string>
+    <string name="add_videos">Add videos to this screen in your Signage panel. They start here by themselves.</string>
+    <string name="downloading">Downloading video %1$d of %2$d · %3$d%%</string>
+    <string name="problem">Problem: %1$s</string>
+    <string name="online">Connected</string>
+    <string name="offline">No internet. The saved videos keep playing.</string>
+    <plurals name="videos_today">
+        <item quantity="one">%d video playing today</item>
+        <item quantity="other">%d videos playing today</item>
+    </plurals>
+    <string name="last_check">Last checked: %1$s</string>
+    <string name="version">App version %1$s</string>
+    <string name="keep_playing">Keep playing</string>
+    <string name="check_now">Check for new videos now</string>
+    <string name="turn_over">Turn the picture upside down</string>
+    <string name="start_alone">Start by itself after a power cut</string>
+    <string name="close">Close the player</string>
+    <string name="start_alone_title">One last step</string>
+    <string name="start_alone_text">To start by itself after a power cut, this app must be allowed to show over other apps. Open the settings, find Signage Player and turn it on.</string>
+    <string name="start_alone_no_page">This box has no settings page for this. The player\'s README explains how to turn it on from a computer.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="later">Later</string>
+    <string name="ok">OK</string>
+</resources>
