@@ -59,6 +59,8 @@ describe('agents are kept apart', () => {
       ['PUT', `/api/areas/${x.area}/playlist`, { videoIds: [x.video, y.video] }],
       ['GET', `/api/videos/${y.video}/link`],
       ['PATCH', `/api/videos/${y.video}`, { title: 'Mine' }],
+      ['PUT', `/api/videos/${y.video}/screens`, { screenIds: [x.screen] }],
+      ['PUT', `/api/videos/${x.video}/screens`, { screenIds: [x.screen, y.screen] }],
       ['DELETE', `/api/videos/${y.video}`],
       ['POST', `/api/videos/${y.video}/complete`, {}],
     ]

@@ -1,9 +1,9 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { api, type Library, type LibraryVideo, type Video } from '../api'
+import { api, type Library, type LibraryVideo, type Screen, type Video } from '../api'
 import { useLoad, usePolling, useTitle } from '../hooks'
 import { errorText, strings } from '../strings'
-import { Confirm, Failed, Field, formatBytes, formatDate, formatLength, Loading, Modal, Notice, useAction } from '../ui'
+import { Confirm, Failed, Field, formatBytes, formatDate, formatLength, Loading, Modal, Notice, Status, useAction } from '../ui'
 import { cancelUpload, type Details, precheck, startUpload, useUploads } from './upload'
 
 const t = strings.videos
@@ -23,7 +23,7 @@ export function RunDates({ video: { runFrom, runUntil, runState } }: { video: Vi
 
 const why = (v: Video) => t.reject[v.rejectReason ?? '']?.(`${v.width} × ${v.height}`, (v.codec ?? '').toUpperCase()) ?? t.status.rejected
 
-type Open = { kind: 'edit' | 'delete'; video: LibraryVideo } | { kind: 'watch'; title: string; url: string } | { kind: 'upload'; file: File } | null
+type Open = { kind: 'edit' | 'delete' | 'screens'; video: LibraryVideo } | { kind: 'watch'; title: string; url: string } | { kind: 'upload'; file: File } | null
 
 export function Videos() {
   useTitle(strings.nav.videos)
@@ -92,6 +92,7 @@ export function Videos() {
               <p className="fine"><span>{t.status[v.status]}</span>{v.status !== 'rejected' && ` · ${formatBytes(v.sizeBytes)}`}</p>
             </div>
             <div className="actions">
+              {v.status === 'ready' && <button className={v.screens.length ? '' : 'primary'} onClick={() => setOpen({ kind: 'screens', video: v })}>{t.choose}</button>}
               {v.status === 'ready' && <button disabled={watch.busy} onClick={() => void watch.run(async () =>
                 setOpen({ kind: 'watch', title: v.title, url: (await api<{ url: string }>('GET', `/api/videos/${v.id}/link`)).url }))}>{t.watch}</button>}
               {v.status !== 'rejected' && <button onClick={() => setOpen({ kind: 'edit', video: v })}>{strings.common.edit}</button>}
@@ -110,6 +111,7 @@ export function Videos() {
         <DetailsForm title={t.editTitle} submit={strings.common.save} close={() => setOpen(null)} start={open.video}
           save={async (details) => { await api('PATCH', `/api/videos/${open.video.id}`, details); await reload() }} />
       )}
+      {open?.kind === 'screens' && <ChooseScreens video={open.video} close={() => setOpen(null)} done={reload} />}
       {open?.kind === 'delete' && (
         <Confirm title={t.deleteAsk(open.video.title)} yes={strings.common.delete} danger close={() => setOpen(null)} done={reload} action={() => api('DELETE', `/api/videos/${open.video.id}`)}>
           {open.video.screens.length > 0 && <><p>{t.deleteFrom}</p><ul className="bullets">{open.video.screens.map((s) => <li key={s.id}>{s.name}, {s.areaName}</li>)}</ul></>}
@@ -154,6 +156,51 @@ function DetailsForm(props: { title: string; submit: string; start: Details; sav
           <button type="button" className="quiet" onClick={props.close}>{strings.common.cancel}</button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+/** Tick the screens a video plays on, one by one or a whole area at once. */
+function ChooseScreens({ video, close, done }: { video: LibraryVideo; close: () => void; done: () => Promise<void> }) {
+  const { data, error: loadError } = useLoad<{ screens: Screen[] }>('/api/screens')
+  const { busy, error, run } = useAction()
+  const [picked, setPicked] = useState(() => new Set(video.screens.map((s) => s.id)))
+  const areas = new Map<string, Screen[]>()
+  for (const s of data?.screens ?? []) areas.set(s.areaId, [...(areas.get(s.areaId) ?? []), s])
+  const pick = (ids: string[], on: boolean) => {
+    const next = new Set(picked)
+    for (const id of ids) on ? next.add(id) : next.delete(id)
+    setPicked(next)
+  }
+  const save = async () => {
+    // Only screens that still exist: one may have been deleted on another device.
+    const screenIds = data!.screens.map((s) => s.id).filter((id) => picked.has(id))
+    if (!(await run(() => api('PUT', `/api/videos/${video.id}/screens`, { screenIds })))) return
+    await done()
+    close()
+  }
+  return (
+    <Modal title={t.chooseTitle(video.title)} close={close}>
+      {!data ? (loadError ? <Notice kind="error">{errorText(loadError)}</Notice> : <Loading />) : !data.screens.length ? <p>{t.noScreens} <Link to="/screens">{t.addScreens}</Link></p>
+        : [...areas.values()].map((own) => (
+          <ul key={own[0]!.areaId} className="pick-list">
+            <li className="all"><label>
+              <input type="checkbox" checked={own.every((s) => picked.has(s.id))} onChange={(e) => pick(own.map((s) => s.id), e.target.checked)} />
+              <b>{t.chooseAll(own[0]!.areaName)}</b>
+            </label></li>
+            {own.map((s) => (
+              <li key={s.id}><label>
+                <input type="checkbox" checked={picked.has(s.id)} onChange={(e) => pick([s.id], e.target.checked)} />
+                <span><b>{s.name}</b>{s.locationNote && <small>{s.locationNote}</small>}</span><Status value={s.status} />
+              </label></li>
+            ))}
+          </ul>
+        ))}
+      {error && <Notice kind="error">{error}</Notice>}
+      <div className="actions">
+        {Boolean(data?.screens.length) && <button className="primary" disabled={busy} onClick={() => void save()}>{strings.common.save}</button>}
+        <button className="quiet" onClick={close}>{strings.common.cancel}</button>
+      </div>
     </Modal>
   )
 }

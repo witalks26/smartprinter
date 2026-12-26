@@ -34,6 +34,7 @@ On the Roko server, follow [deploy/README.md](deploy/README.md). Needs Postgres 
 
 ## How things work
 
+- **On a phone** the panel looks like an app: tabs at the bottom, forms that slide up, and "Add to Home screen" opens it full screen.
 - **Limits** (video format, sizes, rates, times): `server/src/limits.ts`. **Words on screen**: `web/src/strings.ts`.
 - **Agents are kept apart** three times: the agent comes only from the session, every request runs as a database role that row-level security limits to that agent, and links between tables include the agent's id.
 - **Uploads** go from the browser to storage in 8 MB parts, so a weak connection repeats one part and not the whole video. The server then reads the real format with ffprobe, takes a sha256 and makes a thumbnail. Once an upload is finished its links stop working, so a checked video cannot be swapped.

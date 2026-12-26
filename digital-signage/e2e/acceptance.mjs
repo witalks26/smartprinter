@@ -70,6 +70,10 @@ await test('An agent signs up and adds two areas with two screens each, each wit
   await page.getByLabel('Password').fill('correct horse')
   await button('Create account').click()
   await page.getByRole('heading', { name: 'Screens' }).waitFor()
+  await tab('Home')
+  await page.getByText('0 of 3 steps done').waitFor()
+  await shot('0-home-first')
+  await page.getByRole('link', { name: 'Add screens' }).click()
   for (const area of ['Kukatpally', 'Miyapur']) {
     await button('Add area').click()
     await page.getByLabel('Area name').fill(area)
@@ -179,6 +183,19 @@ await test('The agent builds a playlist, drags it into order, and applies it to 
   check(list.items.length === 3 && list.items[0].duration_sec > 6.5 && list.items[0].duration_sec < 7.5, 'the TV box got another list')
 })
 
+await test('The agent chooses screens straight from a video, a whole area at once', async () => {
+  await tab('Videos')
+  await button('Choose screens', card('Gold loan mela')).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('All screens in Miyapur').check()
+  await sheet.getByLabel(/Miyapur metro/).uncheck()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: join(out, '6b-choose-screens.png') })
+  await button('Save', sheet).click()
+  await card('Gold loan mela').getByRole('link', { name: 'Miyapur bus stop' }).waitFor()
+  check(await card('Gold loan mela').getByRole('link').count() === 3, 'wrong screens')
+})
+
 await test('The screen shows Online, its plays are recorded, and unpairing cuts it off', async () => {
   const list = await box(token, 'playlist')
   await box(token, 'heartbeat', { now_playing_video_id: list.items[0].video_id, app_version: '0.1', free_storage_bytes: 6e9 })
@@ -243,9 +260,13 @@ await test('Pages fit a phone and a PC, and the browser reports no errors', asyn
       await page.waitForTimeout(300)
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       check(over <= 0, `${name} is ${over}px too wide at ${width}px`)
-      if (name === 'Videos') await shot(`11-videos-${width}`)
+      if (name === 'Videos' || name === 'Screens') await shot(`11-${name}-${width}`)
     }
   }
+  await tab('Screens')
+  await page.getByRole('link', { name: /Kukatpally bus stop/ }).click()
+  await page.locator('.playlist li').first().waitFor()
+  await shot('12-screen-1200')
   check(!problems.length, problems.join('\n'))
 })
 

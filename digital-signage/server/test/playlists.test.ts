@@ -73,6 +73,21 @@ describe('playlists', () => {
     expect([1, 3]).toContain((await box.A1!.playing()).length)
   })
 
+  it('puts a video on the ticked screens and takes it off the others', async () => {
+    const extra = await uploadVideo(built, agent)
+    await setList('A1', [v[0]!, v[1]!])
+    await setList('A2', [extra, v[1]!])
+    await setList('B1', [v[2]!])
+    const before = [await version('A1'), await version('A2'), await version('B1')]
+    const tick = (...names: string[]) => agent.put(`/api/videos/${extra}/screens`, { screenIds: names.map((n) => screens[n]) })
+    expect((await tick('A1', 'B1')).status).toBe(200)
+    expect([await box.A1!.playing(), await box.A2!.playing(), await box.B1!.playing()]).toEqual([[v[0], v[1], extra], [v[1]], [v[2], extra]])
+    expect([await version('A1'), await version('A2'), await version('B1')]).toEqual(before.map((n) => n + 1))
+    await tick('A1', 'B1') // nothing new, so no screen has to sync
+    expect(await version('A1')).toBe(before[0]! + 1)
+    await agent.delete(`/api/videos/${extra}`)
+  })
+
   it('takes a deleted video off every screen', async () => {
     const extra = await uploadVideo(built, agent)
     await setList('A1', [extra, v[0]!])

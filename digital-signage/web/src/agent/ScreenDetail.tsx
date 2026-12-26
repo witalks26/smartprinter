@@ -29,8 +29,8 @@ export function ScreenDetail() {
     ...(screen.lastError ? [[t.problem, screen.lastError] as [string, ReactNode]] : []),
   ]
   return (
-    <main className="page">
-      <Link to="/screens">{strings.common.back}</Link>
+    <main className="page detail">
+      <Link className="back" to="/screens">{strings.common.back}</Link>
       <div className="head">
         <div>
           <h1>{screen.name}</h1>

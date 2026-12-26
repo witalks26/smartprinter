@@ -146,6 +146,36 @@ export async function videoRoutes(app: FastifyInstance, ctx: Context) {
     })
   })
 
+  // The other way round from a screen's playlist: tick the screens this video plays on.
+  // It goes to the end of lists it is new in; the rest of every list stays as it was.
+  app.put('/api/videos/:id/screens', { bodyLimit: 256 * 1024 }, async (req) => {
+    const { id } = idParam.parse(req.params)
+    const screenIds = [...new Set(z.object({ screenIds: z.array(z.uuid().toLowerCase()).max(limits.maxScreens) }).parse(req.body).screenIds)]
+    return asAgent(ctx, req, async (sql, agentId) => {
+      const { rowCount } = await sql.query("SELECT 1 FROM videos WHERE id = $1 AND deleted_at IS NULL AND status = 'ready' FOR SHARE", [id])
+      if (!rowCount) throw notFound()
+      const { rows: screens } = await sql.query(
+        `SELECT id, id = ANY($1::uuid[]) AS wanted FROM screens
+         WHERE deleted_at IS NULL AND (id = ANY($1::uuid[]) OR id IN (SELECT screen_id FROM screen_videos WHERE video_id = $2))
+         ORDER BY id FOR UPDATE`, [screenIds, id])
+      if (screens.filter((s) => s.wanted).length !== screenIds.length) throw notFound()
+      const now = new Set(await screensUsing(sql, id))
+      const added = screenIds.filter((s) => !now.has(s))
+      const removed = screens.filter((s) => !s.wanted && now.has(s.id)).map((s) => s.id as string)
+      const { rowCount: full } = await sql.query(
+        'SELECT 1 FROM screen_videos WHERE screen_id = ANY($1::uuid[]) GROUP BY screen_id HAVING count(*) >= $2 LIMIT 1',
+        [added, limits.maxPlaylistItems])
+      if (full) throw new ApiError(409, 'playlist_full')
+      await sql.query('DELETE FROM screen_videos WHERE video_id = $1 AND screen_id = ANY($2::uuid[])', [id, removed])
+      await sql.query(
+        `INSERT INTO screen_videos (agent_id, screen_id, video_id, position)
+         SELECT $1, s, $2, (SELECT coalesce(max(position), 0) + 1 FROM screen_videos WHERE screen_id = s) FROM unnest($3::uuid[]) s`,
+        [agentId, id, added])
+      await bumpScreens(sql, [...added, ...removed])
+      return { screens: screenIds.length }
+    })
+  })
+
   // Also cancels an upload that is still running.
   app.delete('/api/videos/:id', async (req) => {
     const { id } = idParam.parse(req.params)

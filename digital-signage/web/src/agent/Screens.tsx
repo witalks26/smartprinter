@@ -25,7 +25,7 @@ export function Screens() {
         <button className={areas.data.areas.length ? '' : 'primary'} onClick={() => setOpen({ kind: 'area' })}>{t.addArea}</button>
       </div>
       {!areas.data.areas.length && <p className="empty">{t.empty}</p>}
-      {areas.data.areas.map((area) => {
+      <div className="areas">{areas.data.areas.map((area) => {
         const own = screens.data!.screens.filter((s) => s.areaId === area.id)
         return (
           <section key={area.id} className="panel" aria-label={area.name}>
@@ -37,7 +37,7 @@ export function Screens() {
             <button onClick={() => setOpen({ kind: 'screen', area })}>{t.addScreen}</button>
           </section>
         )
-      })}
+      })}</div>
       {open?.kind === 'area' && <AreaForm area={open.area} close={close} done={reload} remove={() => setOpen({ kind: 'delete', area: open.area! })} />}
       {open?.kind === 'delete' && (
         <Confirm title={t.deleteAreaAsk(open.area.name)} yes={t.deleteArea} danger close={close} done={reload} action={() => api('DELETE', `/api/areas/${open.area.id}`)} />

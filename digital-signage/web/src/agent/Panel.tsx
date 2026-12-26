@@ -25,7 +25,7 @@ export default function Panel() {
     <div className="shell">
       <header className="bar"><strong>{data.agent.businessName}</strong><Tabs /></header>
       <Routes>
-        <Route index element={<Home />} />
+        <Route index element={<Home name={data.agent.ownerName} />} />
         <Route path="screens" element={<Screens />} />
         <Route path="screens/:id" element={<ScreenDetail />} />
         <Route path="videos" element={<Videos />} />
@@ -60,7 +60,7 @@ function Tabs() {
 }
 
 const h = strings.home
-function Home() {
+function Home({ name }: { name: string }) {
   useTitle(n.home)
   const { data, error, reload } = useLoad<Dashboard>('/api/dashboard')
   const list = useLoad<{ screens: Screen[] }>('/api/screens')
@@ -70,21 +70,30 @@ function Home() {
   const { screens, storage } = data
   const total = screens.online + screens.offline + screens.unpaired
   const offline = list.data?.screens.filter((s) => s.status === 'offline') ?? []
-  const steps: [boolean, string][] = [[total > 0, '/screens'], [data.videos > 0, '/videos'], [list.data?.screens.some((s) => s.videoCount > 0) ?? false, '/screens']]
+  const done = [total > 0, data.videos > 0, list.data?.screens.some((s) => s.videoCount > 0) ?? false]
+  const next = done.indexOf(false)
+  const links = ['/screens', '/videos', '/videos']
   return (
     <main className="page">
-      <h1>{n.home}</h1>
+      <h1>{h.hello(name)}</h1>
+      {list.data && next >= 0 && (
+        <section className="start">
+          <h2>{h.startTitle}</h2>
+          <p>{h.startText(done.filter(Boolean).length)}</p>
+          <ol>{h.steps.map((step, i) => (
+            <li key={i} className={done[i] ? 'done' : i === next ? 'next' : ''}>
+              <span className="mark" aria-hidden="true">{done[i] ? '✓' : i + 1}</span>
+              <div><b>{step.title}</b><small>{step.text}</small>{i === next && <Link className="button" to={links[i]!}>{step.go}</Link>}</div>
+            </li>
+          ))}</ol>
+        </section>
+      )}
       <ul className="tally">
         {(['online', 'offline', 'unpaired'] as const).map((key) => (
           <li key={key}><Link to="/screens"><b>{screens[key]}</b><span className={`status ${key}`}>{strings.status[key]}</span></Link></li>
         ))}
       </ul>
-      {list.data && steps.some(([done]) => !done) && (
-        <section className="panel">
-          <h2>{h.startTitle}</h2>
-          <ol className="todo">{steps.map(([done, to], i) => <li key={i} className={done ? 'done' : ''}>{done ? h.start[i] : <Link to={to}>{h.start[i]}</Link>}</li>)}</ol>
-        </section>
-      )}
+      {screens.online > 0 && !screens.offline && <p className="saved">{h.allGood}</p>}
       {offline.length > 0 && (
         <section className="panel">
           <h2>{h.attention}</h2>
@@ -96,7 +105,7 @@ function Home() {
       <dl className="facts">
         <div><dt>{h.playsToday}</dt><dd>{data.playsToday.toLocaleString('en-IN')}</dd></div>
         <div><dt>{h.videos}</dt><dd>{data.videos}</dd></div>
-        <div><dt>{h.storage}</dt><dd>{h.used(formatBytes(storage.usedBytes), formatBytes(storage.limitBytes))}</dd></div>
+        <div><dt>{h.storage}</dt><dd>{h.used(formatBytes(storage.usedBytes), formatBytes(storage.limitBytes))}<progress max={storage.limitBytes} value={storage.usedBytes} aria-label={h.storage} /></dd></div>
       </dl>
     </main>
   )

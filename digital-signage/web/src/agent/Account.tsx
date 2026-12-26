@@ -10,8 +10,8 @@ const t = strings.account
 function Page(props: { title: string; text?: string; submit: string; busy: boolean; error: string | null; onSubmit: () => void; children: ReactNode; links?: ReactNode }) {
   useTitle(props.title)
   return (
-    <main className="narrow">
-      <p className="brand">{strings.appName}</p>
+    <main className="narrow welcome">
+      <p className="brand"><img src="/icon.svg" alt="" />{strings.appName}</p>
       <h1>{props.title}</h1>
       {props.text && <p>{props.text}</p>}
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); props.onSubmit() }}>
